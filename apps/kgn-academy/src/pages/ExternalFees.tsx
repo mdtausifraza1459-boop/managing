@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Plus, Search, Pencil } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
 import { toast } from 'sonner';
-import { PageHeader, Stat, StatusBadge, Empty, PrintButtons, inr, fmtDate, errMsg } from '../lib/ui';
+import { PageHeader, Stat, StatusBadge, Empty, PrintButtons, Letterhead, inr, fmtDate, errMsg } from '../lib/ui';
 import ExternalFeeForm from '../components/ExternalFeeForm';
 
 type Bill = ListExternalFeesOutputType['bills'][0];
@@ -33,13 +33,14 @@ export default function ExternalFees() {
   const pages = Math.ceil((bills?.length ?? 0) / PAGE);
 
   return (
-    <div>
+    <div className="print-area">
       <PageHeader title="External Fees" sub="Extra charges like dress, books and stationery — billed separately from monthly fees"
         actions={<>
           <PrintButtons filename="external-fees.csv" csv={() => [['Bill No', 'Date', 'Student', 'Adm No', 'Class', 'Items', 'Total', 'Paid', 'Balance', 'Status'],
             ...(bills ?? []).map((b) => [b.billNumber, b.billDate, b.studentName, b.admissionNumber, b.className, b.items.map((i) => `${i.name} ${i.amount}`).join('; '), b.totalAmount, b.amountPaid, b.balance, b.status])]} />
           <Button onClick={() => setEditing('new')}><Plus className="mr-2 h-4 w-4" />New external fee</Button>
         </>} />
+      <div className="print-only"><Letterhead title="External Fees" /></div>
       <div className="mb-4 grid gap-3 sm:grid-cols-3 no-print">
         <Stat label="Total billed" value={inr(sum((b) => b.totalAmount))} />
         <Stat label="Collected" value={inr(sum((b) => b.amountPaid))} tone="green" />
@@ -50,7 +51,7 @@ export default function ExternalFees() {
         <Input className="pl-9" placeholder="Search student, admission no, bill no…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {!bills ? <Skeleton className="h-64" /> : bills.length === 0 ? <Empty text="No external fee bills yet." /> : (
-        <div className="print-area rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card">
           <Table>
             <TableHeader><TableRow><TableHead>Bill No</TableHead><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Items</TableHead>
               <TableHead className="text-right">Total</TableHead><TableHead className="text-right">Paid</TableHead><TableHead className="text-right">Balance</TableHead><TableHead>Status</TableHead><TableHead className="no-print" /></TableRow></TableHeader>

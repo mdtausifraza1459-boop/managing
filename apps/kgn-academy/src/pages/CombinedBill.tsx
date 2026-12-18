@@ -7,9 +7,9 @@ import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Switch } from '@project/components/ui/switch';
 import { Label } from '@project/components/ui/label';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
-import { Letterhead, PageHeader, StatusBadge, inr, fmtDate, errMsg } from '../lib/ui';
+import { Letterhead, PageHeader, StatusBadge, inr, fmtDate, errMsg, DocumentPrintActions } from '../lib/ui';
 import StudentPicker from '../components/StudentPicker';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -53,7 +53,7 @@ export default function CombinedBill() {
     <div>
       <div className="no-print mb-4 flex flex-wrap items-center gap-3">
         <Button variant="outline" onClick={() => nav('/combined-bill')}><ArrowLeft className="mr-2 h-4 w-4" />Change student</Button>
-        <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print / Save PDF</Button>
+        <DocumentPrintActions filename={`combined-bill-${s.admissionNumber || s.studentName}.pdf`} primary />
         <div className="flex items-center gap-2"><Switch id="due" checked={onlyDue} onCheckedChange={setOnlyDue} /><Label htmlFor="due">Show only unpaid items</Label></div>
       </div>
       <div className="print-area mx-auto max-w-[210mm] rounded-xl border bg-white p-8 shadow-sm">

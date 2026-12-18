@@ -1,6 +1,7 @@
-// PostgreSQL runtime for Supabase, implementing Zite DB & SQL operations via parameterized queries.
+// PostgreSQL runtime for Supabase, executing parameterized SQL queries.
 import { Pool } from 'pg';
-import { getCsvTables } from './mockZiteRuntime';
+import { getCsvTables } from './dataRuntime';
+import { registerDbAdapter } from './db';
 
 type ColType = 'text' | 'uuid' | 'date' | 'timestamptz' | 'numeric' | 'int' | 'boolean' | 'jsonb';
 
@@ -90,6 +91,7 @@ const TABLES: Record<string, TableConfig> = {
       email: { col: 'email', type: 'text' },
       user: { col: 'user_id', type: 'text' },
       role: { col: 'role', type: 'text' },
+      passwordHash: { col: 'password_hash', type: 'text' },
     },
   },
   ExternalFeeBills: {
@@ -203,6 +205,7 @@ export function initSupabaseRuntime(connectionString: string) {
     if (!seedPromise) {
       seedPromise = (async () => {
         const p = getPool();
+        await p.query(`ALTER TABLE public.admins ADD COLUMN IF NOT EXISTS password_hash text`).catch(() => {});
         const check = await p.query(
           `SELECT (SELECT COUNT(*)::int FROM public.students) + (SELECT COUNT(*)::int FROM public.class_fees) + (SELECT COUNT(*)::int FROM public.admins) AS c`
         );
@@ -746,22 +749,13 @@ export function initSupabaseRuntime(connectionString: string) {
     return parts.length ? `ORDER BY ${parts.join(', ')}` : '';
   }
 
-  (globalThis as any).__wrapSdkCall = async (
-    _integrationId: string,
+  registerDbAdapter(async (
     className: string,
     method: string,
     params: Record<string, any> = {}
   ) => {
     if (className === 'Db' && method === 'executeSql') {
       return handleSql(params.query ?? '', params.params ?? []);
-    }
-
-    if (className === 'Auth') {
-      if (method === 'findAllUsers') {
-        const res = await queryDb(`SELECT id::text AS id, email, email AS name FROM public.admins ORDER BY created_at ASC LIMIT 500`);
-        return { users: res.rows };
-      }
-      return {};
     }
 
     const cfg = TABLES[className];
@@ -893,5 +887,5 @@ export function initSupabaseRuntime(connectionString: string) {
       default:
         throw new Error(`Unsupported table method: ${className}.${method}`);
     }
-  };
+  });
 }

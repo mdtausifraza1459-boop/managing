@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin, fetchBills, fetchPayments, badRequest } from '../server/fees';
 
 export default createEndpoint({
@@ -16,7 +16,7 @@ export default createEndpoint({
     if (pays.some((p) => p.paymentStatus === 'Confirmed' || p.paymentStatus === 'Pending Verification')) {
       throw badRequest('This bill has payments recorded. Reject or cancel those payments first.');
     }
-    await zite.feeBills.update({
+    await db.feeBills.update({
       id: bill.id,
       record: { billStatus: 'Cancelled', notes: `${bill.notes ? `${bill.notes}\n` : ''}Cancelled by ${actor.email}: ${input.reason}` },
     });

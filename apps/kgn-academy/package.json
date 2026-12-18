@@ -7,7 +7,7 @@
     "dev": "tsx server.ts",
     "start": "NODE_ENV=production tsx server.ts",
     "build": "tsc -b && vite build",
-    "typecheck": "npx tsgo --noEmit -p tsconfig.app.json --pretty"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
     "@amplitude/analytics-browser": "2.45.6",
@@ -92,7 +92,6 @@
     "tiptap-markdown": "^0.9.0",
     "use-debounce": "10.0.6",
     "vite-plugin-insert-html": "^1.0.3",
-    "zitejs": "0.10.44",
     "zod": "3.24.2"
   },
   "devDependencies": {
@@ -140,8 +139,5 @@
     "twilio": "5.13.0",
     "typescript": "~5.7.3",
     "vite": "^8.1.0"
-  },
-  "zite": {
-    "starterDependencies": "8145d15c3d51"
   }
 }

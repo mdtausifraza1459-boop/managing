@@ -1,11 +1,11 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { Printer, Download } from 'lucide-react';
+import { Printer, Download, FileDown, Loader2 } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
+import { printDocument, savePdf } from './printPdf';
 
-export const LOGO =
-  'https://images.fillout.com/orgid-902922/flowpublicid-default/widgetid-default/2A2ihL59c3hkWLkP5MSRbZ/pasted-image-1792750647040-2c6l96cy.jpg';
+export const LOGO = '/kgn-logo.jpg';
 
 export const SCHOOL = {
   name: 'KGN ACADEMY',
@@ -77,10 +77,53 @@ export function Letterhead({ title }: { title: string }) {
   );
 }
 
-export function PrintButtons({ csv, filename }: { csv?: () => (string | number)[][]; filename?: string }) {
+export function DocumentPrintActions({
+  filename,
+  primary = false,
+}: {
+  filename?: string;
+  primary?: boolean;
+}) {
+  const [busy, setBusy] = useState<'print' | 'pdf' | null>(null);
+  const pdfName = filename || 'kgn-academy-document.pdf';
+
+  const onPrint = async () => {
+    setBusy('print');
+    try {
+      await printDocument({ filename: pdfName });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onPdf = async () => {
+    setBusy('pdf');
+    try {
+      await savePdf({ filename: pdfName });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <>
-      <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print / Save PDF</Button>
+      <Button variant={primary ? 'default' : 'outline'} disabled={busy !== null} onClick={onPrint}>
+        {busy === 'print' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
+        Print
+      </Button>
+      <Button variant={primary ? 'outline' : 'default'} disabled={busy !== null} onClick={onPdf}>
+        {busy === 'pdf' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+        Save PDF
+      </Button>
+    </>
+  );
+}
+
+export function PrintButtons({ csv, filename }: { csv?: () => (string | number)[][]; filename?: string }) {
+  const pdfName = (filename || 'report').replace(/\.csv$/i, '') + '.pdf';
+  return (
+    <>
+      <DocumentPrintActions filename={pdfName} />
       {csv && (
         <Button variant="outline" onClick={() => downloadCsv(csv(), filename ?? 'report.csv')}>
           <Download className="mr-2 h-4 w-4" />Download CSV

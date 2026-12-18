@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
+import { createEndpoint } from '../server/endpoint';
 import { requireAdmin } from '../server/fees';
 
 export default createEndpoint({
@@ -9,10 +9,10 @@ export default createEndpoint({
   outputSchema: z.object({ isAdmin: z.boolean(), email: z.string() }),
   execute: async ({ context }) => {
     try {
-      await requireAdmin(context.user);
-      return { isAdmin: true, email: context.user.email };
+      const admin = await requireAdmin(context.user);
+      return { isAdmin: true, email: admin.email };
     } catch {
-      return { isAdmin: false, email: context.user.email };
+      return { isAdmin: false, email: context.user?.email ?? '' };
     }
   },
 });

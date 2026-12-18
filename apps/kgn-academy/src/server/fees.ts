@@ -1,7 +1,7 @@
 // Shared backend helpers for the fee system. Backend is the source of truth
 // for every financial number shown in the app.
-import { zite } from 'zitejs/db';
-import { ZiteError } from 'zitejs/backend';
+import { db } from './db';
+import { AppError } from './endpoint';
 
 export const MONTHS = [
   'April', 'May', 'June', 'July', 'August', 'September',
@@ -12,26 +12,34 @@ export const monthOrder = (m: string) => MONTHS.indexOf(m) + 1;
 type CtxUser = { id: string; email: string } | undefined;
 
 // ---------- Authorization ----------
-// Only these Gmail accounts (plus any added under Fee Settings) can open the portal.
-export const ALLOWED_EMAILS = ['mdtausifraza1459@gmail.com', 'sabirali8292929156@gmail.com'];
+// Only these admin accounts (plus any added under Fee Settings) can open the portal.
+export const ALLOWED_EMAILS = ['mdtausifraza1459@gmail.com', 'sttausif7222@gmail.com', 'sabirali8292929156@gmail.com'];
+
+export async function isAuthorizedAdminEmail(emailInput: string): Promise<boolean> {
+  const email = emailInput.trim().toLowerCase();
+  if (!email) return false;
+  if (ALLOWED_EMAILS.includes(email)) return true;
+  const { records } = await db.admins.findAll({ limit: 500 });
+  return records.some((a) => (a.email ?? '').trim().toLowerCase() === email);
+}
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function requireAdmin(user: CtxUser, _token?: string): Promise<{ id: string | null; email: string }> {
-  if (!user) throw new ZiteError({ code: 'UNAUTHORIZED', message: 'Login required', userFacingMessage: 'Please sign in.' });
+  if (!user) throw new AppError({ code: 'UNAUTHORIZED', message: 'Login required', userFacingMessage: 'Please sign in.' });
   if (ALLOWED_EMAILS.includes(user.email.toLowerCase())) return { id: user.id, email: user.email };
-  const { records } = await zite.admins.findAll({ limit: 500 });
+  const { records } = await db.admins.findAll({ limit: 500 });
   const email = user.email.toLowerCase();
   const ok = records.some((a) => {
     const ids = Array.isArray(a.user) ? a.user : a.user ? [a.user] : [];
     return ids.includes(user.id) || (a.email ?? '').toLowerCase() === email;
   });
   if (!ok) {
-    throw new ZiteError({ code: 'FORBIDDEN', message: 'Not an administrator', userFacingMessage: 'You do not have administrator access.' });
+    throw new AppError({ code: 'FORBIDDEN', message: 'Not an administrator', userFacingMessage: 'You do not have administrator access.' });
   }
   return { id: user.id, email: user.email };
 }
 
-export const badRequest = (msg: string) => new ZiteError({ code: 'BAD_REQUEST', message: msg, userFacingMessage: msg });
+export const badRequest = (msg: string) => new AppError({ code: 'BAD_REQUEST', message: msg, userFacingMessage: msg });
 
 // ---------- SQL helpers ----------
 const n = (v: unknown) => Math.round(Number(v ?? 0) * 100) / 100;
@@ -40,7 +48,7 @@ const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 export async function sqlAll(query: string, params: unknown[] = []) {
   const out: Record<string, unknown>[] = [];
   for (let offset = 0; ; offset += 2000) {
-    const res = await zite.sql({ query: `${query} LIMIT 2000 OFFSET ${offset}`, params });
+    const res = await db.sql({ query: `${query} LIMIT 2000 OFFSET ${offset}`, params });
     out.push(...res.rows);
     if (res.rows.length < 2000) break;
   }
@@ -241,7 +249,7 @@ export async function billedMonthKeys(studentId: string, session: string) {
 }
 
 export async function openingBalanceUsed(studentId: string) {
-  const rows = await zite.sql({
+  const rows = await db.sql({
     query: `SELECT COUNT(*) AS c FROM "FeeBills" b JOIN "FeeBillsStudents" fs ON fs."feeBillsId" = b.id
       WHERE fs."studentsId"::text = $1 AND COALESCE(b."billStatus", 'Active') <> 'Cancelled' AND COALESCE(b."previousBalance", 0) > 0`,
     params: [studentId],
@@ -250,11 +258,11 @@ export async function openingBalanceUsed(studentId: string) {
 }
 
 export async function feeFor(studentId: string, session: string) {
-  const st = await zite.students.findOne({ id: studentId });
+  const st = await db.students.findOne({ id: studentId });
   if (!st) throw badRequest('Student not found');
   let fee = Number(st.monthlyFee ?? 0);
   if (!fee && st.class) {
-    const cf = await zite.classFees.findOne({ filters: { class: st.class, academicSession: session } });
+    const cf = await db.classFees.findOne({ filters: { class: st.class, academicSession: session } });
     fee = Number(cf?.monthlyFee ?? 0);
   }
   return { student: st, fee };
@@ -290,7 +298,7 @@ export async function createBill(studentId: string, session: string, months: str
   if (chargeable.length === 0) throw badRequest('All selected months are already billed for this student and session.');
   if (p.monthlyFee <= 0) throw badRequest('Monthly fee is not set for this student or class. Set it in Fee Settings.');
   const billNumber = makeNumber('KGN-B');
-  const bill = await zite.feeBills.create({
+  const bill = await db.feeBills.create({
     record: {
       billNumber, student: studentId, academicSession: session, billDate,
       monthsLabel: chargeable.map((l) => l.month).join(', '),
@@ -298,7 +306,7 @@ export async function createBill(studentId: string, session: string, months: str
       billStatus: 'Active', notes,
     },
   });
-  await zite.billMonths.bulkCreate({
+  await db.billMonths.bulkCreate({
     records: chargeable.map((l) => ({
       monthKey: `${studentId}|${session}|${l.month}`, bill: bill.id, student: studentId,
       academicSession: session, month: l.month, monthOrder: monthOrder(l.month), feeAmount: l.fee, cancelled: false,
@@ -311,14 +319,14 @@ export async function createBill(studentId: string, session: string, months: str
   after.forEach((r) => { if (!firstOwner.has(r.month)) firstOwner.set(r.month, r.billId); });
   const clash = chargeable.some((l) => firstOwner.get(l.month) !== bill.id);
   if (clash) {
-    await zite.feeBills.update({ id: bill.id, record: { billStatus: 'Cancelled', notes: 'Auto-cancelled: duplicate month detected during simultaneous billing.' } });
-    throw new ZiteError({ code: 'CONFLICT', message: 'Duplicate', userFacingMessage: 'Another bill for one of these months was created at the same time. Please refresh and try again.' });
+    await db.feeBills.update({ id: bill.id, record: { billStatus: 'Cancelled', notes: 'Auto-cancelled: duplicate month detected during simultaneous billing.' } });
+    throw new AppError({ code: 'CONFLICT', message: 'Duplicate', userFacingMessage: 'Another bill for one of these months was created at the same time. Please refresh and try again.' });
   }
   return { billId: bill.id, billNumber, skipped: p.lines.filter((l) => l.alreadyBilled).map((l) => l.month) };
 }
 
 export async function sessions() {
-  const rows = await zite.sql({
+  const rows = await db.sql({
     query: `SELECT DISTINCT v AS "session" FROM (
       SELECT "academicSession" AS v FROM "Students" UNION SELECT "academicSession" FROM "FeeBills" UNION SELECT "academicSession" FROM "ClassFees"
     ) t WHERE v IS NOT NULL AND v <> '' ORDER BY 1 DESC`,
@@ -327,7 +335,7 @@ export async function sessions() {
 }
 
 export async function classes() {
-  const rows = await zite.sql({
+  const rows = await db.sql({
     query: `SELECT DISTINCT v AS "cls" FROM (SELECT "class" AS v FROM "Students" UNION SELECT "class" FROM "ClassFees") t WHERE v IS NOT NULL AND v <> '' ORDER BY 1`,
   });
   const order = ['NURSERY', 'LKG', 'UKG'];

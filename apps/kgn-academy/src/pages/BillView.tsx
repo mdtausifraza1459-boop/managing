@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/compo
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
-import { Letterhead, inr, fmtDate, StatusBadge, errMsg } from '../lib/ui';
+import { Letterhead, inr, fmtDate, StatusBadge, errMsg, DocumentPrintActions } from '../lib/ui';
 import PaymentForm from '../components/PaymentForm';
 
 const Row = ({ k, v, bold }: { k: string; v: string; bold?: boolean }) => (
@@ -38,7 +38,7 @@ export default function BillView() {
       <div className="no-print mb-4 flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => nav(-1)}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
         <Button variant="outline" asChild><Link to={`/ledger/${b.studentId}`}>Student ledger</Link></Button>
-        <Button variant="outline" onClick={() => window.print()}>Print / Save PDF</Button>
+        <DocumentPrintActions filename={`fee-bill-${b.billNumber}.pdf`} />
         {b.status !== 'Cancelled' && payable > 0 && <Button className="bg-accent hover:bg-accent/90" onClick={() => setPayOpen(true)}>Record payment</Button>}
         {b.status !== 'Cancelled' && b.paid === 0 && b.pendingVerification === 0 && <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}>Cancel bill</Button>}
       </div>

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { getFeeSettings, saveClassFee, manageAdmin, GetFeeSettingsOutputType } from '../lib/api';
+import { changeAdminPassword } from '../lib/auth';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -17,15 +18,36 @@ export default function FeeSettings() {
   const [session, setSession] = useState('');
   const [fee, setFee] = useState('');
   const [email, setEmail] = useState('');
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+
   const load = useCallback(() => { getFeeSettings({}).then(setD).catch((e) => toast.error(errMsg(e))); }, []);
   useEffect(load, [load]);
   const run = async (fn: () => Promise<unknown>, msg: string) => {
     try { await fn(); toast.success(msg); load(); reload(); } catch (e) { toast.error(errMsg(e)); }
   };
 
+  const updatePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    if (newPw.length < 6) { toast.error('New password must be at least 6 characters.'); return; }
+    if (newPw !== confirmPw) { toast.error('New passwords do not match.'); return; }
+    setPwBusy(true);
+    try {
+      await changeAdminPassword(curPw, newPw);
+      toast.success('Password updated');
+      setCurPw(''); setNewPw(''); setConfirmPw('');
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
   return (
     <div>
-      <PageHeader title="Fee Settings" sub="Class-wise monthly fees and administrator access" />
+      <PageHeader title="Fee Settings" sub="Class-wise monthly fees, administrator access and password" />
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border bg-card p-4">
           <div className="mb-1 font-semibold text-primary">Class-wise monthly fee</div>
@@ -48,19 +70,32 @@ export default function FeeSettings() {
             </Table>
           )}
         </div>
-        <div className="rounded-xl border bg-card p-4">
-          <div className="mb-1 font-semibold text-primary">Administrators</div>
-          <p className="mb-3 text-xs text-muted-foreground">Only these people can see student fee data, generate bills and record or verify payments.</p>
-          <div className="mb-4 flex gap-2">
-            <Input type="email" placeholder="admin@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Button onClick={() => run(() => manageAdmin({ email }), 'Administrator added').then(() => setEmail(''))}>Add</Button>
-          </div>
-          {d?.admins.map((a) => (
-            <div key={a.id} className="flex items-center justify-between border-b py-2 text-sm last:border-0">
-              <span>{a.email}</span>
-              <Button size="icon" variant="ghost" onClick={() => run(() => manageAdmin({ removeId: a.id }), 'Removed')}><Trash2 className="h-4 w-4" /></Button>
+        <div className="space-y-6">
+          <div className="rounded-xl border bg-card p-4">
+            <div className="mb-1 font-semibold text-primary">Administrators</div>
+            <p className="mb-3 text-xs text-muted-foreground">Only these people can see student fee data, generate bills and record or verify payments.</p>
+            <div className="mb-4 flex gap-2">
+              <Input type="email" placeholder="admin@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Button onClick={() => run(() => manageAdmin({ email }), 'Administrator added').then(() => setEmail(''))}>Add</Button>
             </div>
-          ))}
+            {d?.admins.map((a) => (
+              <div key={a.id} className="flex items-center justify-between border-b py-2 text-sm last:border-0">
+                <span>{a.email}</span>
+                <Button size="icon" variant="ghost" onClick={() => run(() => manageAdmin({ removeId: a.id }), 'Removed')}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-xl border bg-card p-4">
+            <div className="mb-1 font-semibold text-primary">Change login password</div>
+            <p className="mb-3 text-xs text-muted-foreground">Update your portal login password.</p>
+            <form onSubmit={updatePassword} className="space-y-3">
+              <div><Label className="text-xs">Current password</Label><Input type="password" required value={curPw} onChange={(e) => setCurPw(e.target.value)} /></div>
+              <div><Label className="text-xs">New password (min 6 characters)</Label><Input type="password" required minLength={6} value={newPw} onChange={(e) => setNewPw(e.target.value)} /></div>
+              <div><Label className="text-xs">Confirm new password</Label><Input type="password" required minLength={6} value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} /></div>
+              <Button type="submit" disabled={pwBusy}>Update password</Button>
+            </form>
+          </div>
         </div>
       </div>
     </div>

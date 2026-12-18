@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin, fetchBills, badRequest, makeNumber, todayIST } from '../server/fees';
 
 export default createEndpoint({
@@ -28,7 +28,7 @@ export default createEndpoint({
     // "Pending Verification" unless the admin explicitly confirms they checked it.
     const confirmed = input.paymentMethod === 'Cash' || input.verified === true;
     const receiptNumber = makeNumber('KGN-R');
-    const p = await zite.payments.create({
+    const p = await db.payments.create({
       record: {
         receiptNumber, bill: bill.id, student: bill.studentId, amount,
         paymentDate: input.paymentDate || todayIST(), paymentMethod: input.paymentMethod, transactionReference: ref,
@@ -39,7 +39,7 @@ export default createEndpoint({
     // Over-payment guard for simultaneous entries: re-read and roll back this one if it pushed past the total.
     const [after] = await fetchBills({ billId: bill.id, includeCancelled: true });
     if (after && after.paid + after.pendingVerification > after.totalDue + 0.001) {
-      await zite.payments.update({ id: p.id, record: { paymentStatus: 'Cancelled', notes: 'Auto-cancelled: simultaneous entry exceeded bill total.' } });
+      await db.payments.update({ id: p.id, record: { paymentStatus: 'Cancelled', notes: 'Auto-cancelled: simultaneous entry exceeded bill total.' } });
       throw badRequest('Another payment was recorded at the same time and the bill would be over-paid. Please refresh.');
     }
     return { paymentId: p.id, receiptNumber, paymentStatus: confirmed ? 'Confirmed' : 'Pending Verification' };

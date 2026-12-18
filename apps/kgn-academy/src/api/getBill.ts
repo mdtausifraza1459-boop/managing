@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin, fetchBills, fetchMonths, fetchPayments, allocate, badRequest } from '../server/fees';
 import { billSchema, monthAllocSchema, paymentSchema } from '../server/schemas';
 
@@ -19,7 +19,7 @@ export default createEndpoint({
     const alloc = bill.status === 'Cancelled'
       ? months.map((m, i) => ({ ...bill, billId: bill.id, month: m.month, monthOrder: m.monthOrder, feeDue: m.feeAmount, previousBalance: i === 0 ? bill.previousBalance : 0, totalDue: m.feeAmount + (i === 0 ? bill.previousBalance : 0), paid: 0, remaining: 0, status: 'Cancelled' }))
       : allocate([bill], months);
-    const st = await zite.students.findOne({ id: bill.studentId });
+    const st = await db.students.findOne({ id: bill.studentId });
     return {
       bill,
       months: alloc.map((a) => ({

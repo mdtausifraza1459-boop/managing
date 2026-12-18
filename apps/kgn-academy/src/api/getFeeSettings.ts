@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin } from '../server/fees';
 
 export default createEndpoint({
@@ -12,7 +12,7 @@ export default createEndpoint({
   }),
   execute: async ({ input, context }) => {
     const actor = await requireAdmin(context.user, input.token);
-    const [fees, admins] = await Promise.all([zite.classFees.findAll({ limit: 2000 }), zite.admins.findAll({ limit: 500 })]);
+    const [fees, admins] = await Promise.all([db.classFees.findAll({ limit: 2000 }), db.admins.findAll({ limit: 500 })]);
     return {
       classFees: fees.records
         .map((f) => ({ id: f.id, className: f.class ?? '', session: f.academicSession ?? '', monthlyFee: Number(f.monthlyFee ?? 0) }))

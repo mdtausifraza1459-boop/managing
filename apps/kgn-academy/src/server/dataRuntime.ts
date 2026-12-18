@@ -1,8 +1,9 @@
-// In-memory runtime for Zite DB & SQL loaded from exported Zite CSV datasets.
+// In-memory PostgreSQL-compatible data runtime loaded from local CSV datasets.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { registerDbAdapter } from './db';
 
 type RecordRow = Record<string, any> & { id: string; createdAt?: string };
 
@@ -127,6 +128,7 @@ function loadCsvData() {
       email: (r['Email'] ?? '').trim(),
       user: (r['User'] ?? '').trim() || undefined,
       role: (r['Role'] ?? '').trim() || 'Administrator',
+      passwordHash: null,
     });
   }
 
@@ -193,7 +195,6 @@ function loadCsvData() {
     if (!id) continue;
     const billNumber = (r['Bill Number'] ?? '').trim();
 
-    // Disambiguate student via Month Key prefix (<studentUUID>|session|month) first
     let studentId = '';
     const firstMonthKey = splitLinkedList(r['Bill Months'])[0] ?? '';
     if (firstMonthKey.includes('|')) {
@@ -380,7 +381,6 @@ function handleSql(query: string, params: unknown[] = []) {
   const limit = limitMatch ? Number(limitMatch[1]) : 2000;
   const offset = offsetMatch ? Number(offsetMatch[1]) : 0;
 
-  // 1. deleteStudent check
   if (query.includes('FROM "FeeBillsStudents"') && query.includes('FROM "PaymentsStudents"')) {
     const sid = String(params[0] ?? '');
     const bCount = [...tables.FeeBills.values()].filter((b) => linkId(b.student) === sid).length;
@@ -388,7 +388,6 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows: [{ c: bCount + pCount }], columns: [], rowCount: 1, truncated: false };
   }
 
-  // 2. saveStudent duplicate admission number check
   if (query.includes('FROM "Students"') && query.includes('LOWER("admissionNumber")')) {
     const adm = String(params[0] ?? '').toLowerCase();
     const rows = [...tables.Students.values()]
@@ -398,13 +397,11 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows, columns: [], rowCount: rows.length, truncated: false };
   }
 
-  // 3. feeDashboard active students count
   if (query.includes('SELECT COUNT(*) AS c FROM "Students"')) {
     const count = [...tables.Students.values()].filter((s) => (s.status || 'Active') === 'Active').length;
     return { rows: [{ c: count }], columns: [], rowCount: 1, truncated: false };
   }
 
-  // 4. listStudents
   if (query.includes('FROM "Students"') && query.includes('"studentName" AS "studentName"')) {
     const searchIdx = parseParamIndex(query, /"studentName"\s+ILIKE\s+\$(\d+)/);
     const classIdx = parseParamIndex(query, /"class"\s*=\s*\$(\d+)/);
@@ -442,7 +439,6 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows: sliced, columns: [], rowCount: sliced.length, truncated: false };
   }
 
-  // 5. openingBalanceUsed
   if (query.includes('previousBalance') && query.includes('COUNT(*) AS c')) {
     const sid = String(params[0] ?? '');
     const count = [...tables.FeeBills.values()].filter(
@@ -451,7 +447,6 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows: [{ c: count }], columns: [], rowCount: 1, truncated: false };
   }
 
-  // 6. fetchBills
   if (query.includes('FROM "FeeBills" b') && query.includes('JOIN "FeeBillsStudents"')) {
     const includeCancelled = !query.includes(`COALESCE(b."billStatus", 'Active') <> 'Cancelled'`);
     const billIdIdx = parseParamIndex(query, /b\.id::text\s*=\s*\$(\d+)/);
@@ -516,7 +511,6 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows: sliced, columns: [], rowCount: sliced.length, truncated: false };
   }
 
-  // 7. fetchMonths
   if (query.includes('FROM "BillMonths" m JOIN "BillMonthsFeeBills"')) {
     const ids = new Set(String(params[0] ?? '').split(',').filter(Boolean));
     const rows = [...tables.BillMonths.values()]
@@ -533,7 +527,6 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows, columns: [], rowCount: rows.length, truncated: false };
   }
 
-  // 8. billedMonthKeys
   if (query.includes('FROM "BillMonths" m') && query.includes('JOIN "FeeBills" b')) {
     const sid = String(params[0] ?? '');
     const session = String(params[1] ?? '');
@@ -556,7 +549,6 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows, columns: [], rowCount: rows.length, truncated: false };
   }
 
-  // 9. fetchPayments
   if (query.includes('FROM "Payments" p') && query.includes('JOIN "FeeBillsPayments"')) {
     const payIdIdx = parseParamIndex(query, /p\.id::text\s*=\s*\$(\d+)/);
     const billIdIdx = parseParamIndex(query, /b\.id::text\s*=\s*\$(\d+)/);
@@ -614,7 +606,6 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows, columns: [], rowCount: rows.length, truncated: false };
   }
 
-  // 10. sessions
   if (query.includes('SELECT DISTINCT v AS "session"')) {
     const vals = new Set<string>();
     for (const s of tables.Students.values()) if (s.academicSession) vals.add(s.academicSession);
@@ -624,7 +615,6 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows, columns: [], rowCount: rows.length, truncated: false };
   }
 
-  // 11. classes
   if (query.includes('SELECT DISTINCT v AS "cls"')) {
     const vals = new Set<string>();
     for (const s of tables.Students.values()) if (s.class) vals.add(s.class);
@@ -633,32 +623,20 @@ function handleSql(query: string, params: unknown[] = []) {
     return { rows, columns: [], rowCount: rows.length, truncated: false };
   }
 
-  console.warn('[AI Studio Mock DB] Unhandled SQL query:', query);
+  console.warn('[KGN Data DB] Unhandled SQL query:', query);
   return { rows: [], columns: [], rowCount: 0, truncated: false };
 }
 
-export function initMockZiteRuntime() {
+export function initFallbackDataRuntime() {
   getCsvTables();
-  (globalThis as any).__wrapSdkCall = async (
-    _integrationId: string,
-    className: string,
-    method: string,
-    params: Record<string, any> = {}
-  ) => {
+  registerDbAdapter(async (className: string, method: string, params: Record<string, any> = {}) => {
     if (className === 'Db' && method === 'executeSql') {
       return handleSql(params.query ?? '', params.params ?? []);
     }
 
-    if (className === 'Auth') {
-      if (method === 'findAllUsers') {
-        return { users: [...tables.Admins.values()].map((a) => ({ id: a.id, email: a.email, name: a.email })) };
-      }
-      return {};
-    }
-
     const table = tables[className];
     if (!table) {
-      throw new Error(`Unknown mock table: ${className}`);
+      throw new Error(`Unknown table: ${className}`);
     }
 
     switch (method) {
@@ -720,7 +698,7 @@ export function initMockZiteRuntime() {
         return { success: true, records: created };
       }
       default:
-        throw new Error(`Unsupported mock table method: ${className}.${method}`);
+        throw new Error(`Unsupported table method: ${className}.${method}`);
     }
-  };
+  });
 }

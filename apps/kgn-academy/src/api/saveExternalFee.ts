@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin, badRequest, makeNumber, todayIST } from '../server/fees';
 
 export default createEndpoint({
@@ -21,8 +21,8 @@ export default createEndpoint({
     const stamp = `${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} — ${actor.email}`;
 
     if (input.id && input.cancel) {
-      const cur = await zite.externalFeeBills.findOne({ id: input.id });
-      await zite.externalFeeBills.update({ id: input.id, record: { billStatus: 'Cancelled', editHistory: `${cur?.editHistory ? cur.editHistory + '\n' : ''}${stamp}: cancelled` } });
+      const cur = await db.externalFeeBills.findOne({ id: input.id });
+      await db.externalFeeBills.update({ id: input.id, record: { billStatus: 'Cancelled', editHistory: `${cur?.editHistory ? cur.editHistory + '\n' : ''}${stamp}: cancelled` } });
       return { id: input.id };
     }
 
@@ -38,14 +38,14 @@ export default createEndpoint({
     };
 
     if (input.id) {
-      const cur = await zite.externalFeeBills.findOne({ id: input.id });
+      const cur = await db.externalFeeBills.findOne({ id: input.id });
       if (!cur) throw badRequest('Bill not found.');
       if (cur.billStatus === 'Cancelled') throw badRequest('A cancelled bill cannot be edited.');
       const change = `${stamp}: edited (total ${cur.totalAmount ?? 0} → ${total}, paid ${cur.amountPaid ?? 0} → ${paid})`;
-      await zite.externalFeeBills.update({ id: input.id, record: { ...record, editHistory: `${cur.editHistory ? cur.editHistory + '\n' : ''}${change}` } });
+      await db.externalFeeBills.update({ id: input.id, record: { ...record, editHistory: `${cur.editHistory ? cur.editHistory + '\n' : ''}${change}` } });
       return { id: input.id };
     }
-    const created = await zite.externalFeeBills.create({
+    const created = await db.externalFeeBills.create({
       record: { ...record, billNumber: makeNumber('KGN-X'), billStatus: 'Active', editHistory: `${stamp}: created (total ${total}, paid ${paid})` },
     });
     return { id: created.id };

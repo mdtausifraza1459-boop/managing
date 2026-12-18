@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/compo
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { PageHeader, inr, errMsg, Empty, PrintButtons } from '../lib/ui';
+import { PageHeader, inr, errMsg, Empty, PrintButtons, Letterhead } from '../lib/ui';
 import { FilterSelect, useOptions } from '../lib/options';
 
 type S = ListStudentsOutputType['students'][0];
@@ -92,9 +92,10 @@ export default function Admissions() {
   const csv = () => [['Name', 'Adm No', 'Class', 'Session', 'Father', 'Phone', 'Monthly Fee', 'Status'], ...(rows ?? []).map((s) => [s.studentName, s.admissionNumber, s.className, s.academicSession, s.fatherName, s.phone, s.monthlyFee, s.status])];
 
   return (
-    <div>
+    <div className="print-area">
       <PageHeader title="Students & Admissions" sub={rows ? `${rows.length} student(s)` : ''} actions={<><Button onClick={() => setEdit(blank(opts.currentSession))}><Plus className="mr-2 h-4 w-4" />New admission</Button><PrintButtons csv={csv} filename="students.csv" /></>} />
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="print-only"><Letterhead title="Students & Admissions" /></div>
+      <div className="no-print mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="col-span-2 space-y-1"><Label className="text-xs text-muted-foreground">Search</Label><Input className="h-9 bg-card" placeholder="Name, admission no. or father's name" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <FilterSelect label="Class" value={cls} onChange={setCls} items={opts.classes} />
         <FilterSelect label="Session" value={session} onChange={setSession} items={opts.sessions} />

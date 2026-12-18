@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin, fetchPayments, fetchBills, badRequest } from '../server/fees';
 
 export default createEndpoint({
@@ -19,7 +19,7 @@ export default createEndpoint({
     }
     const status = input.action === 'Confirm' ? 'Confirmed' : input.action === 'Reject' ? 'Rejected' : 'Cancelled';
     const note = input.reason ? `${p.notes ? `${p.notes}\n` : ''}${status} by ${actor.email}: ${input.reason}` : p.notes;
-    await zite.payments.update({
+    await db.payments.update({
       id: p.id,
       record: { paymentStatus: status, verifiedBy: actor.id, verifiedAt: new Date().toISOString(), notes: note },
     });

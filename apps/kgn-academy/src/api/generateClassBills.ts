@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin, createBill, badRequest, todayIST } from '../server/fees';
 
 export default createEndpoint({
@@ -13,7 +13,7 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     const actor = await requireAdmin(context.user, input.token);
     if (!input.className || !input.session || input.months.length === 0) throw badRequest('Class, session and months are required.');
-    const { records } = await zite.students.findAll({ filters: { class: input.className }, limit: 2000 });
+    const { records } = await db.students.findAll({ filters: { class: input.className }, limit: 2000 });
     const active = records.filter((s) => (s.status ?? 'Active') !== 'Inactive');
     const results: { studentName: string; outcome: string }[] = [];
     let created = 0;

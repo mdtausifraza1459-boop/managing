@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin } from '../server/fees';
 
 const item = z.object({ name: z.string(), amount: z.number() });
@@ -19,8 +19,8 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     await requireAdmin(context.user);
     const [{ records }, { records: students }] = await Promise.all([
-      zite.externalFeeBills.findAll({ limit: 2000, sort: [{ field: 'billDate', direction: 'desc' }] }),
-      zite.students.findAll({ limit: 2000 }),
+      db.externalFeeBills.findAll({ limit: 2000, sort: [{ field: 'billDate', direction: 'desc' }] }),
+      db.students.findAll({ limit: 2000 }),
     ]);
     const sMap = new Map(students.map((s) => [s.id, s]));
     const q = input.search?.trim().toLowerCase();

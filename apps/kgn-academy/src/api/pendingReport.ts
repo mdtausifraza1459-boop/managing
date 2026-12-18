@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
+import { createEndpoint } from '../server/endpoint';
 import { requireAdmin, fetchBills, fetchMonths, allocate } from '../server/fees';
 import { monthAllocSchema } from '../server/schemas';
 

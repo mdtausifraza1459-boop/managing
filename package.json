@@ -7,13 +7,17 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=apps/kgn-academy",
-    "build": "npm run build --workspace=apps/kgn-academy",
+    "build": "npm run build --workspace=apps/kgn-academy && npm run build:api",
+    "build:api": "esbuild apps/kgn-academy/src/server/vercelEntry.ts --bundle --platform=node --format=esm --packages=external --tsconfig=apps/kgn-academy/tsconfig.json --outfile=api/index.mjs",
     "start": "npm run start --workspace=apps/kgn-academy",
-    "typecheck": "zitejs check"
+    "typecheck": "npx tsc --noEmit -p apps/kgn-academy/tsconfig.app.json"
   },
   "dependencies": {
     "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
     "pg": "^8.23.1",
-    "zitejs": "0.10.44"
+    "tsx": "^4.23.16"
   }
 }

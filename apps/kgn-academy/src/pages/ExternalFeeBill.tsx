@@ -5,9 +5,9 @@ import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
-import { ArrowLeft, Pencil, Printer } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
-import { Letterhead, StatusBadge, inr, fmtDate, errMsg } from '../lib/ui';
+import { Letterhead, StatusBadge, inr, fmtDate, errMsg, DocumentPrintActions } from '../lib/ui';
 import ExternalFeeForm from '../components/ExternalFeeForm';
 
 type Bill = ListExternalFeesOutputType['bills'][0];
@@ -33,7 +33,7 @@ export default function ExternalFeeBill() {
     <div>
       <div className="no-print mb-4 flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => nav('/external-fees')}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
-        <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print / Save PDF</Button>
+        <DocumentPrintActions filename={`external-bill-${b.billNumber}.pdf`} />
         {b.status !== 'Cancelled' && <>
           <Button variant="outline" onClick={() => setEdit(true)}><Pencil className="mr-2 h-4 w-4" />Edit</Button>
           <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}>Cancel bill</Button>

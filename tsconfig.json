@@ -8,7 +8,7 @@
     "noEmit": true
   },
   "include": [
-    ".zite"
+    "apps/kgn-academy/src"
   ],
   "exclude": [
     "node_modules"

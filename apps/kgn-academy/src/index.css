@@ -13,13 +13,13 @@
     --shadow-spread: 0px;
     --shadow-opacity: 0.2;
     --shadow-color: #000000;
-    --shadow-2xs: var(--shadow-x) var(--shadow-y) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-sm: var(--shadow-x) var(--shadow-y) calc(var(--shadow-blur) * 1.5) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-md: calc(var(--shadow-x) * 2) calc(var(--shadow-y) * 2) calc(var(--shadow-blur) * 3) calc(var(--shadow-spread) - 1px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-lg: calc(var(--shadow-x) * 4) calc(var(--shadow-y) * 4) calc(var(--shadow-blur) * 5) calc(var(--shadow-spread) - 3px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-xl: calc(var(--shadow-x) * 6) calc(var(--shadow-y) * 6) calc(var(--shadow-blur) * 7) calc(var(--shadow-spread) - 5px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-2xl: calc(var(--shadow-x) * 8) calc(var(--shadow-y) * 8) calc(max(0px, var(--shadow-blur) * 9 - 8px)) calc(var(--shadow-spread) - 12px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 250%), transparent);
+    --shadow-2xs: 0px 1px rgba(0, 0, 0, 0.08);
+    --shadow-xs: 0px 1px 4px 0px rgba(0, 0, 0, 0.10);
+    --shadow-sm: 0px 1px 6px 0px rgba(0, 0, 0, 0.10);
+    --shadow-md: 0px 2px 10px -1px rgba(0, 0, 0, 0.12);
+    --shadow-lg: 0px 4px 16px -3px rgba(0, 0, 0, 0.14);
+    --shadow-xl: 0px 6px 24px -5px rgba(0, 0, 0, 0.16);
+    --shadow-2xl: 0px 8px 28px -8px rgba(0, 0, 0, 0.22);
     --shadow: var(--shadow-md);
 
     --background: 214 33% 97%;
@@ -104,15 +104,15 @@
 @media print {
   /* margin 0 removes the browser's URL/title/date header & footer */
   @page { size: A4; margin: 0; }
-  html, body { background: #fff !important; }
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
   body { padding: 12mm !important; }
-  /* Hide everything outside the app (platform badges, overlays) */
+  /* Hide everything outside the app overlays */
   body > *:not(#root) { display: none !important; }
-  a[href*="zite"], [class*="zite-badge"], [id*="zite-badge"] { display: none !important; }
   .no-print { display: none !important; }
   .print-only { display: block !important; }
+  .print-layout { display: block !important; min-height: 0 !important; }
   .print-area { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; width: 100% !important; }
-  .print-main { padding: 0 !important; margin: 0 !important; overflow: visible !important; height: auto !important; }
+  .print-main { padding: 0 !important; margin: 0 !important; overflow: visible !important; height: auto !important; max-width: none !important; }
   table { page-break-inside: auto; font-size: 11px; }
   tr { page-break-inside: avoid; }
   thead { display: table-header-group; }

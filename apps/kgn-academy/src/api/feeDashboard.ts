@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin, fetchBills, fetchPayments, todayIST } from '../server/fees';
 import { paymentSchema } from '../server/schemas';
 
@@ -20,7 +20,7 @@ export default createEndpoint({
       fetchBills({ session: input.session }),
       fetchPayments({ session: input.session, status: 'Confirmed' }),
       fetchPayments({ session: input.session, status: 'Pending Verification' }),
-      zite.sql({ query: `SELECT COUNT(*) AS c FROM "Students" WHERE COALESCE("status", 'Active') = 'Active'` }),
+      db.sql({ query: `SELECT COUNT(*) AS c FROM "Students" WHERE COALESCE("status", 'Active') = 'Active'` }),
     ]);
     const r2 = (x: number) => Math.round(x * 100) / 100;
     const classMap = new Map<string, { billed: number; collected: number; outstanding: number }>();

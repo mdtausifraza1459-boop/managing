@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { logout, useAuth } from 'zitejs/auth';
+import { useAuth } from '../lib/auth';
 import {
   LayoutDashboard, FilePlus2, BookOpenText, Receipt, Wallet, History, BarChart3, AlertCircle, Settings, Users, LogOut, ShoppingBag, Layers, Menu, X,
 } from 'lucide-react';
@@ -28,7 +28,7 @@ const NAV = [
 ];
 
 function Nav({ onNav }: { onNav: () => void }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex items-center gap-3 border-b border-sidebar-border px-4 py-4">
@@ -66,7 +66,7 @@ export default function AdminLayout() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   return (
-    <div className="flex min-h-screen">
+    <div className="print-layout flex min-h-screen">
       <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 lg:block"><Nav onNav={() => {}} /></aside>
       {open && (
         <div className="no-print fixed inset-0 z-40 lg:hidden">

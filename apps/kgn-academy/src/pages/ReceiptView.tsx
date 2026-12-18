@@ -5,7 +5,7 @@ import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
-import { Letterhead, inr, fmtDate, StatusBadge, errMsg } from '../lib/ui';
+import { Letterhead, inr, fmtDate, StatusBadge, errMsg, DocumentPrintActions } from '../lib/ui';
 
 export default function ReceiptView() {
   const { paymentId } = useParams();
@@ -29,7 +29,7 @@ export default function ReceiptView() {
       <div className="no-print mb-4 flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => nav(-1)}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
         <Button variant="outline" asChild><Link to={`/bills/${b.id}`}>View bill</Link></Button>
-        <Button onClick={() => window.print()}>Print / Save PDF</Button>
+        <DocumentPrintActions filename={`receipt-${p.receiptNumber}.pdf`} primary />
       </div>
       {p.paymentStatus !== 'Confirmed' && (
         <div className="no-print mx-auto mb-3 max-w-[210mm] rounded-lg bg-amber-50 p-3 text-sm text-amber-800">This payment is <b>{p.paymentStatus}</b>. It is not counted as received until confirmed.</div>

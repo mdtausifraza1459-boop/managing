@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../server/endpoint';
+import { db } from '../server/db';
 import { requireAdmin, badRequest } from '../server/fees';
 
 export default createEndpoint({
@@ -17,7 +17,7 @@ export default createEndpoint({
     const adm = input.admissionNumber.trim();
     if (!input.studentName.trim()) throw badRequest('Student name is required.');
     if (input.monthlyFee < 0 || input.openingBalance < 0) throw badRequest('Amounts cannot be negative.');
-    const dup = !adm ? { rows: [] as Record<string, unknown>[] } : await zite.sql({
+    const dup = !adm ? { rows: [] as Record<string, unknown>[] } : await db.sql({
       query: `SELECT id::text AS id FROM "Students" WHERE LOWER("admissionNumber") = LOWER($1) LIMIT 5`, params: [adm],
     });
     if (dup.rows.some((r) => String(r.id) !== input.id)) throw badRequest(`Admission number ${adm} already belongs to another student.`);
@@ -28,10 +28,10 @@ export default createEndpoint({
       monthlyFee: input.monthlyFee, openingBalance: input.openingBalance, status: input.status || 'Active',
     };
     if (input.id) {
-      await zite.students.update({ id: input.id, record });
+      await db.students.update({ id: input.id, record });
       return { id: input.id };
     }
-    const created = await zite.students.create({ record });
+    const created = await db.students.create({ record });
     return { id: created.id };
   },
 });
