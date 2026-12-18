@@ -1,0 +1,19 @@
+{
+  "name": "kgn-academy-fee-management",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/kgn-academy",
+    "build": "npm run build --workspace=apps/kgn-academy",
+    "start": "npm run start --workspace=apps/kgn-academy",
+    "typecheck": "zitejs check"
+  },
+  "dependencies": {
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "zitejs": "0.10.44"
+  }
+}
