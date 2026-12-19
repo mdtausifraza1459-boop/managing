@@ -77,7 +77,7 @@ export default function AdminLayout() {
       <div className="min-w-0 flex-1">
         <header className="no-print sticky top-0 z-30 flex items-center gap-3 border-b bg-card px-4 py-3 lg:hidden">
           <button onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
-          <img src={LOGO} alt="" className="h-8 w-8" />
+          <img src={LOGO} alt="KGN Academy" className="h-8 w-8 rounded-full bg-white object-contain p-0.5" />
           <span className="font-bold text-primary">KGN Academy</span>
         </header>
         <main key={loc.pathname} className="print-main mx-auto max-w-7xl p-4 sm:p-6 lg:p-8"><Outlet /></main>

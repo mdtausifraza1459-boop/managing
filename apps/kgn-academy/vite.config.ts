@@ -10,8 +10,20 @@ const pkg = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 );
 
+const SERVER_ONLY_DEPS = new Set([
+  '@tiptap/pm',
+  'archiver',
+  'body-parser',
+  'esbuild',
+  'express',
+  'morgan',
+  'pg',
+  'strip-color',
+  'tsx',
+]);
+
 const pkgDeps = Object.keys(pkg.dependencies).filter(
-  (dep) => dep !== '@tiptap/pm',
+  (dep) => !SERVER_ONLY_DEPS.has(dep),
 );
 
 const deps = new Set([
