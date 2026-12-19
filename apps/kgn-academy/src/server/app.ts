@@ -198,13 +198,59 @@ const STATUS_BY_CODE: Record<string, number> = {
   INTERNAL_ERROR: 500,
 };
 
+function formatDbAuthError(err: any, fallback: string): string {
+  const causeMsg = String(err?.cause?.message || err?.message || '');
+  const code = String(err?.cause?.code || err?.code || '');
+  if (
+    /ENOTFOUND|ENETUNREACH|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|timeout/i.test(code + ' ' + causeMsg)
+  ) {
+    return 'Cannot reach Supabase database. On Vercel, use the Supabase Pooler URL (pooler.supabase.com) instead of the direct db.*.supabase.co URL.';
+  }
+  if (/password authentication failed|28P01/i.test(code + ' ' + causeMsg)) {
+    return 'Supabase database password in SUPABASE_DB_URL is incorrect.';
+  }
+  if (/relation .* does not exist|42P01/i.test(code + ' ' + causeMsg)) {
+    return 'Supabase tables are missing. Run the SQL schema in Supabase first.';
+  }
+  return fallback;
+}
+
 export function createExpressApp(): express.Express {
   ensureDbRuntime();
 
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  app.use((req, res, next) => {
+    if (req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0) {
+      return next();
+    }
+    express.json()(req, res, next);
+  });
+  app.use((req, res, next) => {
+    if (req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0) {
+      return next();
+    }
+    express.urlencoded({ extended: true })(req, res, next);
+  });
+
+  app.get('/api/health', async (_req, res) => {
+    const dbConfigured = Boolean(process.env.SUPABASE_DB_URL?.trim());
+    const adminPasswordSet = Boolean(process.env.ADMIN_PASSWORD?.trim());
+    const sessionSecretSet = Boolean(process.env.SESSION_SECRET?.trim());
+    try {
+      await db.admins.findAll({ limit: 1 });
+      return res.json({ ok: true, dbConfigured, dbConnected: true, adminPasswordSet, sessionSecretSet });
+    } catch (err: any) {
+      return res.status(503).json({
+        ok: false,
+        dbConfigured,
+        dbConnected: false,
+        adminPasswordSet,
+        sessionSecretSet,
+        dbError: formatDbAuthError(err, String(err?.cause?.message || err?.message || 'Database error')),
+      });
+    }
+  });
 
   app.get('/api/auth/me', async (req, res) => {
     try {
@@ -253,7 +299,7 @@ export function createExpressApp(): express.Express {
       setSessionCookie(req, res, email);
       return res.json({ user: formatUser(email) });
     } catch (err: any) {
-      return res.status(500).json({ error: err?.message || 'Failed to set password.' });
+      return res.status(500).json({ error: formatDbAuthError(err, err?.message || 'Failed to set password.') });
     }
   });
 
@@ -298,7 +344,7 @@ export function createExpressApp(): express.Express {
       setSessionCookie(req, res, email);
       return res.json({ user: formatUser(email) });
     } catch (err: any) {
-      return res.status(500).json({ error: err?.message || 'Sign in failed.' });
+      return res.status(500).json({ error: formatDbAuthError(err, err?.message || 'Sign in failed.') });
     }
   });
 
@@ -349,7 +395,7 @@ export function createExpressApp(): express.Express {
 
       return res.json({ success: true });
     } catch (err: any) {
-      return res.status(500).json({ error: err?.message || 'Failed to update password.' });
+      return res.status(500).json({ error: formatDbAuthError(err, err?.message || 'Failed to update password.') });
     }
   });
 

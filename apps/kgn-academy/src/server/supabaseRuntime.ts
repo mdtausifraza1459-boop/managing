@@ -192,6 +192,10 @@ export function initSupabaseRuntime(connectionString: string) {
         ssl: { rejectUnauthorized: false },
         max: 10,
         idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 6000,
+        query_timeout: 8000,
+        statement_timeout: 8000,
+        allowExitOnIdle: true,
       });
       pool.on('error', (err) => {
         console.error('[Supabase Pool] Idle client error:', err.message);
@@ -381,7 +385,10 @@ export function initSupabaseRuntime(connectionString: string) {
         } finally {
           client.release();
         }
-      })();
+      })().catch((err) => {
+        seedPromise = null;
+        throw err;
+      });
     }
     return seedPromise;
   }

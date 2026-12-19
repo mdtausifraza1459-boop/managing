@@ -25,9 +25,23 @@ async function postJson<T>(url: string, body?: Record<string, unknown>): Promise
     credentials: 'include',
     body: JSON.stringify(body ?? {}),
   });
-  const data = await res.json().catch(() => ({}));
+  const text = await res.text();
+  let data: any = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = {};
+  }
   if (!res.ok) {
-    throw new Error(data?.error || data?.message || 'Authentication request failed.');
+    const serverMsg = data?.error || data?.message || data?.userFacingMessage;
+    if (serverMsg) throw new Error(serverMsg);
+    if (res.status === 404) {
+      throw new Error('Auth API not found (HTTP 404). Redeploy API bundle on Vercel.');
+    }
+    if (res.status === 504) {
+      throw new Error('Database connection timed out (HTTP 504). Use the Supabase Pooler URL (pooler.supabase.com) in SUPABASE_DB_URL.');
+    }
+    throw new Error(`Authentication server error (HTTP ${res.status}). Check Vercel logs and SUPABASE_DB_URL.`);
   }
   return data as T;
 }
