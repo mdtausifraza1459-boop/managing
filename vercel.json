@@ -1,7 +1,10 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "framework": null,
+  "installCommand": "npm install",
   "buildCommand": "npm run build",
-  "outputDirectory": "apps/kgn-academy/dist",
+  "outputDirectory": "dist",
   "functions": {
     "api/index.mjs": {
       "includeFiles": "public/assets/aistudio/**"
@@ -9,6 +12,6 @@
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.mjs" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

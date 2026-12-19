@@ -12,7 +12,7 @@ const rootDist = path.join(repoRoot, 'dist');
 if (fs.existsSync(appDist)) {
   fs.rmSync(rootDist, { recursive: true, force: true });
   fs.cpSync(appDist, rootDist, { recursive: true });
-  console.log(`[postbuild] Synced ${appDist} -> ${rootDist}`);
+  console.log(`[postbuild] Synced ${appDist} -> ${rootDist} (${fs.readdirSync(rootDist).join(', ')})`);
 }
 
 // Keep the Vercel serverless API bundle up to date even if Vercel invokes
