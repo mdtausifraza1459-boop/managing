@@ -812,17 +812,24 @@ function parseParamIndex2(query, pattern) {
   return m ? Number(m[1]) - 1 : null;
 }
 function initSupabaseRuntime(connectionString) {
+  let normalizedUrl = connectionString.trim();
+  try {
+    const parsed = new URL(normalizedUrl);
+    parsed.searchParams.delete("sslmode");
+    parsed.searchParams.delete("pgbouncer");
+    normalizedUrl = parsed.toString();
+  } catch {
+  }
   let pool = null;
   const getPool = () => {
     if (!pool) {
       pool = new Pool({
-        connectionString,
+        connectionString: normalizedUrl,
         ssl: { rejectUnauthorized: false },
-        max: 10,
+        max: 5,
         idleTimeoutMillis: 3e4,
         connectionTimeoutMillis: 6e3,
         query_timeout: 8e3,
-        statement_timeout: 8e3,
         allowExitOnIdle: true
       });
       pool.on("error", (err) => {

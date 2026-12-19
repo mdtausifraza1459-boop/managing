@@ -184,17 +184,26 @@ function parseParamIndex(query: string, pattern: RegExp): number | null {
 }
 
 export function initSupabaseRuntime(connectionString: string) {
+  let normalizedUrl = connectionString.trim();
+  try {
+    const parsed = new URL(normalizedUrl);
+    parsed.searchParams.delete('sslmode');
+    parsed.searchParams.delete('pgbouncer');
+    normalizedUrl = parsed.toString();
+  } catch {
+    // Leave as-is if URL cannot be parsed; pg will report the real error
+  }
+
   let pool: Pool | null = null;
   const getPool = () => {
     if (!pool) {
       pool = new Pool({
-        connectionString,
+        connectionString: normalizedUrl,
         ssl: { rejectUnauthorized: false },
-        max: 10,
+        max: 5,
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 6000,
         query_timeout: 8000,
-        statement_timeout: 8000,
         allowExitOnIdle: true,
       });
       pool.on('error', (err) => {
