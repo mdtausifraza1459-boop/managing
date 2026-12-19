@@ -220,6 +220,19 @@ export function createExpressApp(): express.Express {
 
   const app = express();
   app.set('trust proxy', 1);
+  app.use((req, _res, next) => {
+    const raw = (req.url || '').split('?')[0];
+    if (raw === '/api/index.mjs' || raw === '/api/index') {
+      const matched = String(
+        req.headers['x-vercel-matched-path'] || req.headers['x-matched-path'] || ''
+      );
+      if (matched && matched.startsWith('/api/') && !matched.startsWith('/api/index')) {
+        const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+        req.url = matched + qs;
+      }
+    }
+    next();
+  });
   app.use((req, res, next) => {
     if (req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0) {
       return next();
@@ -427,6 +440,10 @@ export function createExpressApp(): express.Express {
       const msg = err?.userFacingMessage || err?.message || 'Internal Server Error';
       return res.status(status).json({ error: msg, message: msg, userFacingMessage: err?.userFacingMessage });
     }
+  });
+
+  app.use('/api', (req, res) => {
+    return res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });
   });
 
   return app;

@@ -15,21 +15,28 @@ if (fs.existsSync(appDist)) {
   console.log(`[postbuild] Synced ${appDist} -> ${rootDist} (${fs.readdirSync(rootDist).join(', ')})`);
 }
 
-// Keep the Vercel serverless API bundle up to date even if Vercel invokes
-// the workspace build script directly instead of the root build script.
+// Keep the Vercel serverless API bundle up to date at BOTH repo root (api/index.mjs)
+// and workspace root (apps/kgn-academy/api/index.mjs) so /api/* works regardless of
+// which Root Directory is selected in Vercel.
 const entryFile = path.join(appDir, 'src/server/vercelEntry.ts');
-const outFile = path.join(repoRoot, 'api/index.mjs');
-if (process.env.KGN_SKIP_API_BUNDLE !== '1' && fs.existsSync(entryFile)) {
+const outFiles = [
+  path.join(repoRoot, 'api/index.mjs'),
+  path.join(appDir, 'api/index.mjs'),
+];
+if (fs.existsSync(entryFile)) {
   const { build } = await import('esbuild');
-  fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  await build({
-    entryPoints: [entryFile],
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    packages: 'external',
-    tsconfig: path.join(appDir, 'tsconfig.json'),
-    outfile: outFile,
-  });
-  console.log(`[postbuild] Bundled API -> ${outFile}`);
+  for (const outFile of outFiles) {
+    if (process.env.KGN_SKIP_API_BUNDLE === '1' && outFile === outFiles[0]) continue;
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    await build({
+      entryPoints: [entryFile],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      packages: 'external',
+      tsconfig: path.join(appDir, 'tsconfig.json'),
+      outfile: outFile,
+    });
+    console.log(`[postbuild] Bundled API -> ${outFile}`);
+  }
 }

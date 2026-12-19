@@ -82,6 +82,7 @@ function resolveAssetsDir(): string {
   const runtimeDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.resolve(runtimeDir, '../public/assets/aistudio'),
+    path.resolve(runtimeDir, '../../../public/assets/aistudio'),
     path.resolve(runtimeDir, '../../../../public/assets/aistudio'),
     path.resolve(process.cwd(), 'public/assets/aistudio'),
     path.resolve(process.cwd(), '../../public/assets/aistudio'),

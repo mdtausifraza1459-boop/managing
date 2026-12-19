@@ -111,6 +111,7 @@ function resolveAssetsDir() {
   const runtimeDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.resolve(runtimeDir, "../public/assets/aistudio"),
+    path.resolve(runtimeDir, "../../../public/assets/aistudio"),
     path.resolve(runtimeDir, "../../../../public/assets/aistudio"),
     path.resolve(process.cwd(), "public/assets/aistudio"),
     path.resolve(process.cwd(), "../../public/assets/aistudio")
@@ -2899,6 +2900,19 @@ function createExpressApp() {
   ensureDbRuntime();
   const app2 = express();
   app2.set("trust proxy", 1);
+  app2.use((req, _res, next) => {
+    const raw = (req.url || "").split("?")[0];
+    if (raw === "/api/index.mjs" || raw === "/api/index") {
+      const matched = String(
+        req.headers["x-vercel-matched-path"] || req.headers["x-matched-path"] || ""
+      );
+      if (matched && matched.startsWith("/api/") && !matched.startsWith("/api/index")) {
+        const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+        req.url = matched + qs;
+      }
+    }
+    next();
+  });
   app2.use((req, res, next) => {
     if (req.body && typeof req.body === "object" && Object.keys(req.body).length > 0) {
       return next();
@@ -3085,6 +3099,9 @@ function createExpressApp() {
       const msg = err?.userFacingMessage || err?.message || "Internal Server Error";
       return res.status(status).json({ error: msg, message: msg, userFacingMessage: err?.userFacingMessage });
     }
+  });
+  app2.use("/api", (req, res) => {
+    return res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });
   });
   return app2;
 }
