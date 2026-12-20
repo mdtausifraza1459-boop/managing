@@ -110,6 +110,7 @@ function parseCsv(text) {
 function resolveAssetsDir() {
   const runtimeDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
+    path.resolve(runtimeDir, "public/assets/aistudio"),
     path.resolve(runtimeDir, "../public/assets/aistudio"),
     path.resolve(runtimeDir, "../../../public/assets/aistudio"),
     path.resolve(runtimeDir, "../../../../public/assets/aistudio"),
